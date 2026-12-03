@@ -17,11 +17,17 @@
     },
     "health": {
       "title": { "en": "Health and focus", "zh": "健康与专注" }
+    },
+    "security": {
+      "title": { "en": "Security and secrets", "zh": "安全与密钥" }
     }
   },
   "labels": {
     "composer": {
       "title": { "en": "Composer", "zh": "输入区" }
+    },
+    "windows": {
+      "title": { "en": "Windows", "zh": "Windows 专属" }
     }
   }
 }

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Secret vault",
+    "description": "Encrypted secret storage at global, workspace, and session granularity, with passphrase-encrypted export and import, clipboard copy from the settings page, an agent tool, and an optional Win+O desktop picker that pastes a chosen secret into any application.",
+    "detail": "docs/DETAIL.md"
+  }
+}
