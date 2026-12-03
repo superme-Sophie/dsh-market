@@ -18,9 +18,29 @@
    https://raw.githubusercontent.com/superme-Sophie/dsh-market/main/index.json
    ```
 
-   （若已配置，地址以 DSH 中保存的为准。）
+   （若已配置，地址以 DSH 中保存的为准。）国内网络较慢可改用内容相同的加速镜像：
+
+   ```
+   https://gh-proxy.com/https://raw.githubusercontent.com/superme-Sophie/dsh-market/main/index.json
+   ```
 
 之后在「发现」页即可搜索、查看详情并安装本市场的插件。
+
+### 加速 Git 拉取（可选）
+
+安装插件时 DSH 会从本仓库克隆固定提交。国内网络可为 git 配置全局加速（对机器上所有 GitHub 拉取生效，推送不受影响）：
+
+```sh
+git config --global url."https://gh-proxy.com/https://github.com/".insteadOf "https://github.com/"
+git config --global url."https://github.com/".pushInsteadOf "https://github.com/"
+```
+
+撤销：
+
+```sh
+git config --global --unset url."https://gh-proxy.com/https://github.com/".insteadOf
+git config --global --unset url."https://github.com/".pushInsteadOf
+```
 
 ### 上架一个新插件
 
@@ -52,7 +72,11 @@ My DeepSeek Harness (DSH) plugin market. The repository hosts:
    https://raw.githubusercontent.com/superme-Sophie/dsh-market/main/index.json
    ```
 
-   (If the source is already configured, the URL saved in DSH wins.)
+   (If the source is already configured, the URL saved in DSH wins.) On slow connections, an identical accelerated mirror is available:
+
+   ```
+   https://gh-proxy.com/https://raw.githubusercontent.com/superme-Sophie/dsh-market/main/index.json
+   ```
 
 ### Publish a new plugin
 
