@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Eye rest reminder",
+    "description": "Follows the 20-20-20 rule: every 20 minutes a small reminder appears below the message composer, asking you to look at something far away for 20 seconds. It disappears on its own after 20 seconds; click it to dismiss earlier. Turn the plugin off to stop the reminders.",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "owner": "superme-Sophie",
+  "repo": "dsh-market",
+  "branch": "main",
+  "author": "superme-Sophie",
+  "title": {
+    "en": "My DSH plugin market",
+    "zh": "我的 DSH 插件市场"
+  },
+  "description": {
+    "en": "Personal DeepSeek Harness plugins, installable from the Discover tab.",
+    "zh": "个人 DeepSeek Harness 插件，可在「发现」页一键安装。"
+  },
+  "categories": {
+    "decorations": {
+      "title": { "en": "Interface decorations", "zh": "界面装饰" }
+    },
+    "health": {
+      "title": { "en": "Health and focus", "zh": "健康与专注" }
+    }
+  },
+  "labels": {
+    "composer": {
+      "title": { "en": "Composer", "zh": "输入区" }
+    }
+  }
+}

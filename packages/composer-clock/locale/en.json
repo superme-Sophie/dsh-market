@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Composer clock",
+    "description": "Shows a live clock and date badge below the message composer. Click nothing, configure nothing: the badge follows your theme and updates every 15 seconds. Turn the plugin off to remove the badge.",
+    "detail": "docs/DETAIL.md"
+  }
+}

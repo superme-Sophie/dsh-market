@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300">
+  <rect width="640" height="300" rx="20" fill="#eef1f7"/>
+  <g transform="translate(320 -70) scale(0.75)">
+    <rect x="-320" y="120" width="640" height="380" rx="26" fill="#f7f9fc"/>
+    <rect x="-260" y="150" width="180" height="12" rx="6" fill="#d6dde7"/>
+    <rect x="-260" y="174" width="120" height="8" rx="4" fill="#e0e5ed"/>
+    <rect x="-280" y="210" width="560" height="120" rx="18" fill="#ffffff" stroke="#b7c3d2" stroke-width="2"/>
+    <rect x="-252" y="238" width="220" height="8" rx="4" fill="#d6dde7"/>
+    <rect x="-252" y="258" width="150" height="8" rx="4" fill="#e6ebf2"/>
+    <circle cx="240" cy="284" r="17" fill="#e7edf5"/>
+    <path d="M240 292v-16m-6 6 6-6 6 6" fill="none" stroke="#63758c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <g transform="translate(-260 350)">
+      <rect x="0" y="0" width="264" height="30" rx="15" fill="#fff6ec" stroke="#e8873a" stroke-width="1.5"/>
+      <path d="M14 15c2.6-3.9 5.3-5.9 8-5.9s5.4 2 8 5.9c-2.6 3.9-5.3 5.9-8 5.9s-5.4-2-8-5.9Z" fill="none" stroke="#e8873a" stroke-width="1.8" stroke-linejoin="round"/>
+      <circle cx="22" cy="15" r="2.6" fill="#e8873a"/>
+      <rect x="38" y="10" width="180" height="9" rx="4.5" fill="#c97a3d"/>
+      <rect x="226" y="10" width="26" height="9" rx="4.5" fill="#ecc9a8"/>
+    </g>
+    <g transform="translate(20 366)">
+      <rect x="0" y="0" width="130" height="26" rx="13" fill="#ffffff" stroke="#c9d3e0" stroke-width="1.5"/>
+      <rect x="16" y="9" width="98" height="8" rx="4" fill="#d6dde7"/>
+    </g>
+    <g transform="translate(166 366)">
+      <rect x="0" y="0" width="130" height="26" rx="13" fill="#ffffff" stroke="#c9d3e0" stroke-width="1.5"/>
+      <rect x="16" y="9" width="98" height="8" rx="4" fill="#d6dde7"/>
+    </g>
+  </g>
+  <g transform="translate(500 116)">
+    <circle cx="84" cy="84" r="76" fill="#e8873a"/>
+    <path d="M28 84c15.5-23.2 32-34.8 56-34.8S124.5 60.8 140 84c-15.5 23.2-32 34.8-56 34.8S43.5 107.2 28 84Z" fill="none" stroke="#ffffff" stroke-opacity="0.5" stroke-width="9" stroke-linejoin="round"/>
+    <circle cx="84" cy="84" r="17" fill="#ffffff"/>
+  </g>
+</svg>
