@@ -21,6 +21,12 @@
           "en": "Health and focus",
           "zh": "健康与专注"
         }
+      },
+      "security": {
+        "title": {
+          "en": "Security and secrets",
+          "zh": "安全与密钥"
+        }
       }
     },
     "labels": {
@@ -28,6 +34,12 @@
         "title": {
           "en": "Composer",
           "zh": "输入区"
+        }
+      },
+      "windows": {
+        "title": {
+          "en": "Windows",
+          "zh": "Windows 专属"
         }
       }
     }
@@ -66,11 +78,11 @@
       "versions": [
         {
           "version": "1.0.0",
-          "publishTimestamp": 1796283552,
+          "publishTimestamp": 1796287691,
           "source": {
             "type": "git",
             "url": "https://github.com/superme-Sophie/dsh-market",
-            "commit": "29b6da23779720c90817abfc289ff35582f031eb",
+            "commit": "5251da0f888d4334ae797c8a1d266a5fbac0e4a8",
             "path": "packages/composer-clock"
           },
           "engines": {
@@ -113,12 +125,66 @@
       "versions": [
         {
           "version": "1.0.0",
-          "publishTimestamp": 1796283552,
+          "publishTimestamp": 1796287691,
           "source": {
             "type": "git",
             "url": "https://github.com/superme-Sophie/dsh-market",
-            "commit": "29b6da23779720c90817abfc289ff35582f031eb",
+            "commit": "5251da0f888d4334ae797c8a1d266a5fbac0e4a8",
             "path": "packages/rest-reminder"
+          },
+          "engines": {
+            "dsh": ">=0.2.0"
+          }
+        }
+      ]
+    },
+    {
+      "name": "dsh-secret-vault",
+      "title": {
+        "en": "Secret vault",
+        "zh": "密钥保险库"
+      },
+      "description": {
+        "en": "Encrypted secret storage at global, workspace, and session granularity, with passphrase-encrypted export and import, clipboard copy from the settings page, an agent tool, and an optional Win+O desktop picker that pastes a chosen secret into any application.",
+        "zh": "按全局、工作区、会话三种粒度加密保存密钥，支持口令加密导出与导入，设置页可直接复制到剪贴板，提供助手工具，并可选安装 Win+O 桌面选择器，在任意应用中选中密钥后直接粘贴。"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzNiIgaGVpZ2h0PSIzNiIgdmlld0JveD0iMCAwIDM2IDM2IiBmaWxsPSJub25lIj4KICA8Y2lyY2xlIGN4PSIxMi4yIiBjeT0iMTIuMiIgcj0iNi4xIiBzdHJva2U9IiMzRDdFQkYiIHN0cm9rZS13aWR0aD0iMy40Ii8+CiAgPHBhdGggZD0iTTE2LjYgMTYuNiBMMjkuNCAyOS40IiBzdHJva2U9IiMzRDdFQkYiIHN0cm9rZS13aWR0aD0iNC4yIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNMjQuMiAyNC4yIEwyNC4yIDI5LjYiIHN0cm9rZT0iIzNEN0VCRiIgc3Ryb2tlLXdpZHRoPSIzLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxjaXJjbGUgY3g9IjEyLjIiIGN5PSIxMi4yIiByPSIxLjciIGZpbGw9IiMzRDdFQkYiLz4KPC9zdmc+Cg==",
+      "author": "superme-Sophie",
+      "homepage": "https://github.com/superme-Sophie/dsh-market",
+      "repository": {
+        "url": "https://github.com/superme-Sophie/dsh-market",
+        "directory": "packages/secret-vault"
+      },
+      "metadata": {
+        "category": "security",
+        "keywords": [
+          "secret",
+          "vault",
+          "password",
+          "passkey",
+          "token",
+          "clipboard",
+          "picker",
+          "密钥",
+          "密码",
+          "保险库",
+          "凭据",
+          "剪贴板",
+          "粘贴"
+        ],
+        "labels": [
+          "windows"
+        ]
+      },
+      "versions": [
+        {
+          "version": "1.2.0",
+          "publishTimestamp": 1796287691,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/superme-Sophie/dsh-market",
+            "commit": "5251da0f888d4334ae797c8a1d266a5fbac0e4a8",
+            "path": "packages/secret-vault"
           },
           "engines": {
             "dsh": ">=0.2.0"
