@@ -1,0 +1,130 @@
+{
+  "format": 1,
+  "title": {
+    "en": "My DSH plugin market",
+    "zh": "我的 DSH 插件市场"
+  },
+  "description": {
+    "en": "Personal DeepSeek Harness plugins, installable from the Discover tab.",
+    "zh": "个人 DeepSeek Harness 插件，可在「发现」页一键安装。"
+  },
+  "metadata": {
+    "categories": {
+      "decorations": {
+        "title": {
+          "en": "Interface decorations",
+          "zh": "界面装饰"
+        }
+      },
+      "health": {
+        "title": {
+          "en": "Health and focus",
+          "zh": "健康与专注"
+        }
+      }
+    },
+    "labels": {
+      "composer": {
+        "title": {
+          "en": "Composer",
+          "zh": "输入区"
+        }
+      }
+    }
+  },
+  "plugins": [
+    {
+      "name": "dsh-composer-clock",
+      "title": {
+        "en": "Composer clock",
+        "zh": "输入框时钟"
+      },
+      "description": {
+        "en": "Shows a live clock and date badge below the message composer. Click nothing, configure nothing: the badge follows your theme and updates every 15 seconds. Turn the plugin off to remove the badge.",
+        "zh": "在消息输入框下方显示一个实时时间和日期徽章。无需配置，每 15 秒自动刷新，颜色跟随主题。关闭插件即可移除徽章。"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzNiIgaGVpZ2h0PSIzNiIgdmlld0JveD0iMCAwIDM2IDM2Ij4KICA8cmVjdCB4PSIxIiB5PSIxIiB3aWR0aD0iMzQiIGhlaWdodD0iMzQiIHJ4PSI5IiBmaWxsPSIjNGE2Y2Y3Ii8+CiAgPGNpcmNsZSBjeD0iMTgiIGN5PSIxOCIgcj0iOS41IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS1vcGFjaXR5PSIwLjU1IiBzdHJva2Utd2lkdGg9IjIuNCIvPgogIDxwYXRoIGQ9Ik0xOCAxMS41VjE4bDQuNCAyLjkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgo8L3N2Zz4K",
+      "author": "superme-Sophie",
+      "homepage": "https://github.com/superme-Sophie/dsh-market",
+      "repository": {
+        "url": "https://github.com/superme-Sophie/dsh-market",
+        "directory": "packages/composer-clock"
+      },
+      "metadata": {
+        "category": "decorations",
+        "keywords": [
+          "clock",
+          "time",
+          "时钟",
+          "时间",
+          "日期"
+        ],
+        "labels": [
+          "composer"
+        ]
+      },
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishTimestamp": 1796283552,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/superme-Sophie/dsh-market",
+            "commit": "29b6da23779720c90817abfc289ff35582f031eb",
+            "path": "packages/composer-clock"
+          },
+          "engines": {
+            "dsh": ">=0.2.0"
+          }
+        }
+      ]
+    },
+    {
+      "name": "dsh-rest-reminder",
+      "title": {
+        "en": "Eye rest reminder",
+        "zh": "护眼提醒"
+      },
+      "description": {
+        "en": "Follows the 20-20-20 rule: every 20 minutes a small reminder appears below the message composer, asking you to look at something far away for 20 seconds. It disappears on its own after 20 seconds; click it to dismiss earlier. Turn the plugin off to stop the reminders.",
+        "zh": "遵循 20-20-20 护眼法则：每 20 分钟在消息输入框下方弹出一条小提醒，提示你远眺 20 秒放松眼睛。提醒显示 20 秒后自动消失，点击可提前关闭。关闭插件即可停止提醒。"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzNiIgaGVpZ2h0PSIzNiIgdmlld0JveD0iMCAwIDM2IDM2Ij4KICA8cmVjdCB4PSIxIiB5PSIxIiB3aWR0aD0iMzQiIGhlaWdodD0iMzQiIHJ4PSI5IiBmaWxsPSIjZTg4NzNhIi8+CiAgPHBhdGggZD0iTTYgMThjNC02LjIgOC4yLTkuMyAxMi05LjNTMjYgMTEuOCAzMCAxOGMtNCA2LjItOC4yIDkuMy0xMiA5LjNTMTAgMjQuMiA2IDE4WiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utb3BhY2l0eT0iMC41NSIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8Y2lyY2xlIGN4PSIxOCIgY3k9IjE4IiByPSI1IiBmaWxsPSIjZmZmZmZmIi8+Cjwvc3ZnPgo=",
+      "author": "superme-Sophie",
+      "homepage": "https://github.com/superme-Sophie/dsh-market",
+      "repository": {
+        "url": "https://github.com/superme-Sophie/dsh-market",
+        "directory": "packages/rest-reminder"
+      },
+      "metadata": {
+        "category": "health",
+        "keywords": [
+          "rest",
+          "eyes",
+          "20-20-20",
+          "护眼",
+          "提醒",
+          "健康"
+        ],
+        "labels": [
+          "composer"
+        ]
+      },
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishTimestamp": 1796283552,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/superme-Sophie/dsh-market",
+            "commit": "29b6da23779720c90817abfc289ff35582f031eb",
+            "path": "packages/rest-reminder"
+          },
+          "engines": {
+            "dsh": ">=0.2.0"
+          }
+        }
+      ]
+    }
+  ]
+}
