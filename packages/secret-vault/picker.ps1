@@ -83,6 +83,7 @@ if ($null -eq ('DshVault.Native' -as [type])) {
 [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+[DllImport("user32.dll")] public static extern short GetAsyncKeyState(int vKey);
 '@
 }
 
@@ -374,12 +375,35 @@ $list.Add_PreviewMouseLeftButtonDown({
 $window.Add_Deactivated({ Hide-Picker })
 
 # --- Hotkey + message loop ---------------------------------------------------
-# ComponentDispatcher.ThreadFilterMessage raises for every Win32 message the WPF
-# dispatcher pumps; WM_HOTKEY (0x0312) then toggles the picker window.
-$filterMessage = {
-  param($sender, $e)
-  if ($e.message -eq 0x0312) { Show-Picker }
-}
+# ComponentDispatcher events do not surface WM_HOTKEY reliably from PowerShell
+# (ThreadFilterMessage carries no message identity), so detect the combination
+# by polling physical key state. RegisterHotKey stays in place to keep the
+# combination reserved for the picker.
+$modVks = @()
+if (($hotkeyModifiers -band 8) -ne 0) { $modVks += 0x5B; $modVks += 0x5C }  # left/right Win
+if (($hotkeyModifiers -band 2) -ne 0) { $modVks += 0x11 }                   # Ctrl
+if (($hotkeyModifiers -band 1) -ne 0) { $modVks += 0x12 }                   # Alt
+if (($hotkeyModifiers -band 4) -ne 0) { $modVks += 0x10 }                   # Shift
+
+$script:comboWasDown = $false
+$pollTimer = New-Object Windows.Threading.DispatcherTimer
+$pollTimer.Interval = [TimeSpan]::FromMilliseconds(120)
+$pollTimer.Add_Tick({
+  try {
+    $down = $true
+    foreach ($vk in (@([int]$hotkeyVk) + $modVks)) {
+      if ([DshVault.Native]::GetAsyncKeyState($vk) -ge 0) { $down = $false; break }
+    }
+    if ($down -and -not $script:comboWasDown) {
+      $script:comboWasDown = $true
+      Show-Picker
+    } elseif (-not $down) {
+      $script:comboWasDown = $false
+    }
+  } catch {
+    Write-PickerLog "poll failed: $($_.Exception.Message)"
+  }
+})
 
 try {
   $helper = New-Object Windows.Interop.WindowInteropHelper -ArgumentList $window
@@ -387,8 +411,8 @@ try {
   if (-not [DshVault.Native]::RegisterHotKey($helper.Handle, 1, $hotkeyModifiers, $hotkeyVk)) {
     Stop-PickerFatal "hotkey $hotkeyLabel is already taken by another application"
   }
-  [Windows.Interop.ComponentDispatcher]::add_ThreadFilterMessage($filterMessage)
-  Write-PickerLog "picker ready ($hotkeyLabel)"
+  $pollTimer.Start()
+  Write-PickerLog "picker ready ($hotkeyLabel, polling)"
   [Windows.Threading.Dispatcher]::Run()
 } catch {
   Write-PickerLog "loop failed: $($_.Exception.Message)"

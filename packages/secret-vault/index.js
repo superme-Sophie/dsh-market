@@ -6,9 +6,11 @@
  */
 
 import { fileURLToPath } from 'node:url'
+import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import {
+  VAULT_DIR_NAME,
   Vault, vaultPathFor, resolveDshHome, runPowerShell, maskValue,
 } from './vault-core.js'
 
@@ -386,14 +388,12 @@ if ([Hot.P]::RegisterHotKey($h.Handle, 9, [uint32]${candidate.modifiers}, [uint3
   const escapedTarget = target.replace(/'/g, "''")
   await runPowerShell(`
 $ErrorActionPreference = 'Stop'
-$run = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'
-$value = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ''${escapedTarget}'''
-if (Get-ItemProperty -Path $run -Name '${RUN_KEY_NAME}' -ErrorAction SilentlyContinue) {
-  Set-ItemProperty -Path $run -Name '${RUN_KEY_NAME}' -Value $value
-} else {
-  New-ItemProperty -Path $run -Name '${RUN_KEY_NAME}' -Value $value -PropertyType String | Out-Null
-}
-Start-Process powershell.exe -WindowStyle Hidden -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File','${escapedTarget}')
+# Migrate away from the legacy HKCU Run entry (a single autostart mechanism now).
+Remove-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -Name '${RUN_KEY_NAME}' -ErrorAction SilentlyContinue
+# Task Scheduler launches the picker outside any parent process tree, so it
+# survives the caller and starts at every logon.
+schtasks /Create /TN '${RUN_KEY_NAME}' /SC ONLOGON /RL LIMITED /F /TR "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File '${escapedTarget}'" | Out-Null
+schtasks /Run /TN '${RUN_KEY_NAME}' | Out-Null
 `)
   const status = await pickerStatus()
   const note = chosen.label === requested.label
@@ -410,10 +410,10 @@ Start-Process powershell.exe -WindowStyle Hidden -ArgumentList @('-NoProfile','-
 async function uninstallPicker() {
   await runPowerShell(`
 $ErrorActionPreference = 'Continue'
-$run = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'
-Remove-ItemProperty -Path $run -Name '${RUN_KEY_NAME}' -ErrorAction SilentlyContinue
+schtasks /Delete /TN '${RUN_KEY_NAME}' /F 2>$null
+Remove-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -Name '${RUN_KEY_NAME}' -ErrorAction SilentlyContinue
 Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" -ErrorAction SilentlyContinue |
-  Where-Object { $_.CommandLine -like '*secret-vault*picker.ps1*' } |
+  Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like '*-File*secret-vault*picker.ps1*' } |
   ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 `)
   return { ok: true, action: 'hotkey', status: await pickerStatus(), message: 'picker removed (installed files kept)' }
@@ -422,12 +422,11 @@ Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" -ErrorAction Sil
 async function pickerStatus() {
   const out = await runPowerShell(`
 $ErrorActionPreference = 'SilentlyContinue'
-$run = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'
-$prop = Get-ItemProperty -Path $run -Name '${RUN_KEY_NAME}' -ErrorAction SilentlyContinue
+$taskText = (schtasks /Query /TN '${RUN_KEY_NAME}' 2>$null) -join ' '
 $p = Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" -ErrorAction SilentlyContinue |
-  Where-Object { $_.CommandLine -like '*-File*secret-vault*picker.ps1*' } |
+  Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like '*-File*secret-vault*picker.ps1*' } |
   Select-Object -First 1
-@{ autostart = [bool]$prop; running = [bool]$p } | ConvertTo-Json -Compress
+@{ autostart = ($taskText.Length -gt 0); running = [bool]$p } | ConvertTo-Json -Compress
 `)
   let parsed = {}
   try { parsed = JSON.parse(out) } catch { /* empty output means nothing matched */ }
@@ -456,6 +455,136 @@ function jsonResponse(value, status = 200) {
     status,
     headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
   })
+}
+
+const WS_MAGIC = '258EAFA9-E714-47DA-95CA-C5AB0DC85B11'
+
+/** One minimal server-side WebSocket text channel (single frames, no fragmentation). */
+class WsChannel {
+  constructor(socket) {
+    this.socket = socket
+    this.buffer = Buffer.alloc(0)
+    this.fragments = []
+  }
+
+  send(text) {
+    if (this.socket.destroyed) return
+    const payload = Buffer.from(text, 'utf8')
+    const length = payload.length
+    let header
+    if (length <= 125) {
+      header = Buffer.from([0x81, length])
+    } else if (length <= 65535) {
+      header = Buffer.alloc(4)
+      header[0] = 0x81
+      header[1] = 126
+      header.writeUInt16BE(length, 2)
+    } else {
+      header = Buffer.alloc(10)
+      header[0] = 0x81
+      header[1] = 127
+      header.writeBigUInt64BE(BigInt(length), 2)
+    }
+    this.socket.write(Buffer.concat([header, payload]))
+  }
+
+  close(code = 1000) {
+    if (this.socket.destroyed) return
+    const payload = Buffer.alloc(2)
+    payload.writeUInt16BE(code, 0)
+    this.socket.write(Buffer.concat([Buffer.from([0x88, 2]), payload]))
+    this.socket.end()
+  }
+
+  /** Feed one transport chunk; dispatches each complete text frame via onMessage. */
+  feed(chunk, onMessage) {
+    this.buffer = Buffer.concat([this.buffer, chunk])
+    for (;;) {
+      if (this.buffer.length < 2) return
+      const fin = (this.buffer[0] & 0x80) !== 0
+      const opcode = this.buffer[0] & 0x0f
+      const masked = (this.buffer[1] & 0x80) !== 0
+      let length = this.buffer[1] & 0x7f
+      let offset = 2
+      if (length === 126) {
+        if (this.buffer.length < offset + 2) return
+        length = this.buffer.readUInt16BE(offset)
+        offset += 2
+      } else if (length === 127) {
+        if (this.buffer.length < offset + 8) return
+        const big = this.buffer.readBigUInt64BE(offset)
+        if (big > BigInt(16 * 1024 * 1024)) { this.close(1009); return }
+        length = Number(big)
+        offset += 8
+      }
+      const maskLength = masked ? 4 : 0
+      if (this.buffer.length < offset + maskLength + length) return
+      const mask = this.buffer.subarray(offset, offset + maskLength)
+      const payload = this.buffer.subarray(offset + maskLength, offset + maskLength + length)
+      if (masked) {
+        for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i % 4]
+      }
+      this.buffer = this.buffer.subarray(offset + maskLength + length)
+      if (opcode === 0x8) { this.close(1000); return }
+      if (opcode === 0x9) { this.sendControl(0xa, payload); continue }
+      if (opcode === 0xa) continue
+      if (opcode === 0x1 || opcode === 0x0) {
+        if (fin) {
+          const whole = Buffer.concat([...this.fragments, payload])
+          this.fragments = []
+          onMessage(whole.toString('utf8'))
+        } else {
+          this.fragments.push(payload)
+        }
+      }
+    }
+  }
+
+  sendControl(opcode, payload) {
+    if (this.socket.destroyed) return
+    this.socket.write(Buffer.concat([Buffer.from([0x80 | opcode, payload.length]), payload]))
+  }
+}
+
+/** Serve the vault over one authenticated WebSocket connection. */
+function handleVaultSocket(req, socket, head, service, connection) {
+  const admission = connection.admit(req)
+  if ('rejection' in admission) {
+    socket.destroy()
+    return
+  }
+  const key = req.headers['sec-websocket-key']
+  if (typeof key !== 'string') {
+    socket.destroy()
+    return
+  }
+  const accept = createHash('sha1').update(key + WS_MAGIC).digest('base64')
+  socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n')
+  const channel = new WsChannel(socket)
+  socket.on('data', (chunk) => {
+    try {
+      channel.feed(chunk, (text) => {
+        let id = null
+        let op = ''
+        let body = {}
+        try {
+          const parsed = JSON.parse(text)
+          id = parsed.id
+          op = String(parsed.op ?? '')
+          body = parsed.body ?? {}
+        } catch {
+          channel.send(JSON.stringify({ id: null, ok: false, message: 'frame is not JSON' }))
+          return
+        }
+        service.op(op, body, {})
+          .then((result) => channel.send(JSON.stringify({ id, ok: true, result })))
+          .catch((error) => channel.send(JSON.stringify({ id, ok: false, message: String(error?.message ?? error) })))
+      })
+    } catch {
+      socket.destroy()
+    }
+  })
+  socket.on('error', () => { /* transport-level; socket dies */ })
 }
 
 export async function apply(ctx, config = {}) {
@@ -549,12 +678,50 @@ export async function apply(ctx, config = {}) {
     }
   }
 
+  // Data channel over WebSocket: the desktop page runs on a custom scheme whose
+  // handler does not forward /api, so the page reaches the host through the
+  // stream base URL instead (same credential jar as the Remote mux).
+  const webServer = ctx.get('webServer')
+  if (webServer?.registerUpgrade !== undefined && connection !== undefined) {
+    effects.push(webServer.registerUpgrade({
+      path: `${ROUTE_PREFIX}/ws`,
+      handler: (req, socket, head) => handleVaultSocket(req, socket, head, service, connection),
+    }))
+  }
+
   // Warm the vault (unwrap once per process); activation survives a missing vault.
   ctx.effect(() => {
     service.op('list', {}).catch((error) => {
       ctx.logger?.warn?.(`secret-vault: ${String(error?.message ?? error)}`)
     })
   }, 'secret-vault: warm vault')
+
+  // Route self-test: call our own exact route through the shared handler as the
+  // owner peer and record the real response, so registration/matching problems
+  // are observable from the filesystem.
+  if (connection?.fetch !== undefined) {
+    ctx.effect(async () => {
+      const result = { at: new Date().toISOString(), route: `${ROUTE_PREFIX}/list` }
+      try {
+        const handler = connection.createSharedFetchHandler('/api')
+        const response = await handler.fetch(
+          new Request(`http://localhost${result.route}`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: '{}',
+          }),
+          connection.browserPeer,
+        )
+        result.status = response.status
+        result.body = (await response.text()).slice(0, 300)
+      } catch (error) {
+        result.error = String(error?.stack ?? error)
+      }
+      try {
+        writeFileSync(join(resolveDshHome(), VAULT_DIR_NAME, 'selftest.json'), `${JSON.stringify(result, null, 2)}\n`)
+      } catch { /* diagnostics only */ }
+    }, 'secret-vault: route self-test')
+  }
 
   return () => {
     for (const dispose of [...effects].reverse()) {

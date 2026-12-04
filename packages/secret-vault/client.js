@@ -12,7 +12,7 @@ window.__ModuleLoader__.load({
     const h = React.createElement
 
     const NS = 'secretVault'
-    const ROUTE = 'api/secret-vault/'
+    const ROUTE = '/api/secret-vault/'
 
     const DICTS = {
       en: {
@@ -143,19 +143,87 @@ window.__ModuleLoader__.load({
       },
     }
 
-    /** Document-relative fetch (shell transport when present, page fetch otherwise). */
-    function apiFetch(path, init) {
-      const transport = typeof window !== 'undefined' && window.__DSH_TRANSPORT__ && typeof window.__DSH_TRANSPORT__.fetch === 'function'
-        ? window.__DSH_TRANSPORT__.fetch
-        : null
-      if (transport !== null) return transport(path, init)
-      return fetch(path, init)
+    async function api(op, body) {
+      // The desktop page runs on a custom scheme whose handler does not
+      // forward /api, so prefer the WebSocket channel on the stream base URL
+      // (same credential jar as the Remote mux) and fall back to page fetch.
+      if (typeof WebSocket === 'function') {
+        try {
+          return await wsApi(op, body)
+        } catch (error) {
+          if (wsBroken) throw error
+          console.error('secret-vault: websocket channel failed, falling back to fetch:', error)
+        }
+      }
+      return httpApi(op, body)
     }
 
-    async function api(op, body) {
+    let ws = null
+    let wsNextId = 1
+    const wsPending = new Map()
+
+    function wsUrl() {
+      const transport = typeof globalThis !== 'undefined' ? globalThis.__DSH_TRANSPORT__ : undefined
+      const base = transport && typeof transport.streamBaseUrl === 'string' && transport.streamBaseUrl !== ''
+        ? transport.streamBaseUrl
+        : document.baseURI
+      const url = new URL('api/secret-vault/ws', base)
+      url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+      return url.href
+    }
+
+    function connectWs() {
+      return new Promise((resolve, reject) => {
+        const socket = new WebSocket(wsUrl())
+        socket.onopen = () => resolve(socket)
+        socket.onerror = () => reject(new Error('websocket connect failed'))
+        socket.onmessage = (event) => {
+          let message
+          try { message = JSON.parse(event.data) } catch { return }
+          const pending = wsPending.get(message.id)
+          if (pending === undefined) return
+          wsPending.delete(message.id)
+          clearTimeout(pending.timer)
+          if (message.ok) pending.resolve(message.result)
+          else pending.reject(new Error(String(message.message ?? 'vault request failed')))
+        }
+        socket.onclose = () => {
+          ws = null
+          for (const pending of wsPending.values()) {
+            clearTimeout(pending.timer)
+            pending.reject(new Error('vault connection closed'))
+          }
+          wsPending.clear()
+        }
+      })
+    }
+
+    function wsApi(op, body) {
+      const request = (socket) => new Promise((resolve, reject) => {
+        const id = wsNextId++
+        const timer = setTimeout(() => {
+          wsPending.delete(id)
+          reject(new Error(`vault request timed out over ${socket.url}`))
+        }, 15000)
+        wsPending.set(id, { resolve, reject, timer })
+        socket.send(JSON.stringify({ id, op, body }))
+      })
+      const run = async () => {
+        if (ws !== null && ws.readyState === 1) return await request(ws)
+        const socket = await connectWs()
+        ws = socket
+        return await request(socket)
+      }
+      return run().catch((error) => {
+        ws = null
+        throw error
+      })
+    }
+
+    async function httpApi(op, body) {
       let response
       try {
-        response = await apiFetch(ROUTE + op, {
+        response = await fetch(ROUTE + op, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(body ?? {}),
@@ -166,7 +234,8 @@ window.__ModuleLoader__.load({
       let json = null
       try { json = await response.json() } catch { /* non-JSON failure */ }
       if (!response.ok || !json || json.ok !== true) {
-        throw new Error(json && json.message ? json.message : `HTTP ${response.status}`)
+        // The final URL in the message pinpoints path-resolution problems.
+        throw new Error(`HTTP ${response.status}${response.url ? ` (${response.url})` : ''}${json && json.message ? ` — ${json.message}` : ''}`)
       }
       return json
     }
@@ -609,9 +678,10 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots', 'locale'],
       apply(ctx) {
-        const dictByLocale = DICTS
-        for (const [locale, dict] of Object.entries(dictByLocale)) {
-          ctx.locale.register(NS, locale, dict)
+        // Lifecycle-owned registration: the dictionary is withdrawn with this
+        // activation, so a later re-activation cannot hit "already has locale".
+        for (const [locale, dict] of Object.entries(DICTS)) {
+          ctx.effect(() => ctx.locale.register(NS, locale, dict), `secret-vault: locale ${locale}`)
         }
         const t = ctx.locale.bind(NS)
 
