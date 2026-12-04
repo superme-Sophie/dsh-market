@@ -147,14 +147,21 @@ window.__ModuleLoader__.load({
       // The desktop page runs on a custom scheme whose handler does not
       // forward /api, so prefer the WebSocket channel on the stream base URL
       // (same credential jar as the Remote mux) and fall back to page fetch.
+      let wsError = null
       if (typeof WebSocket === 'function') {
         try {
           return await wsApi(op, body)
         } catch (error) {
+          wsError = error
           console.error('secret-vault: websocket channel failed, falling back to fetch:', error)
         }
       }
-      return httpApi(op, body)
+      try {
+        return await httpApi(op, body)
+      } catch (error) {
+        if (wsError !== null) throw new Error(`WS: ${String(wsError.message ?? wsError)} | HTTP: ${String(error.message ?? error)}`)
+        throw error
+      }
     }
 
     let ws = null

@@ -548,11 +548,25 @@ class WsChannel {
 
 /** Serve the vault over one authenticated WebSocket connection. */
 function handleVaultSocket(req, socket, head, service, connection) {
-  const admission = connection.admit(req)
+  // Upgrades claim an API Peer through admitConnection (the gateway mux uses
+  // the same call); the release must run when the socket dies.
+  const admission = connection.admitConnection(req)
   if ('rejection' in admission) {
+    try {
+      socket.write(`HTTP/1.1 ${admission.rejection} Upgrade refused\r\nConnection: close\r\n\r\n`)
+    } catch { /* socket already gone */ }
     socket.destroy()
     return
   }
+  const release = () => {
+    void admission.release().catch(() => { /* peer already released */ })
+  }
+  const closed = () => {
+    socket.removeListener('error', release)
+    release()
+  }
+  socket.on('error', release)
+  socket.once('close', closed)
   const key = req.headers['sec-websocket-key']
   if (typeof key !== 'string') {
     socket.destroy()
@@ -584,7 +598,6 @@ function handleVaultSocket(req, socket, head, service, connection) {
       socket.destroy()
     }
   })
-  socket.on('error', () => { /* transport-level; socket dies */ })
 }
 
 export async function apply(ctx, config = {}) {
