@@ -151,7 +151,6 @@ window.__ModuleLoader__.load({
         try {
           return await wsApi(op, body)
         } catch (error) {
-          if (wsBroken) throw error
           console.error('secret-vault: websocket channel failed, falling back to fetch:', error)
         }
       }
