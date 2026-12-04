@@ -78,11 +78,11 @@
       "versions": [
         {
           "version": "1.0.0",
-          "publishTimestamp": 1796287691,
+          "publishTimestamp": 1796351301,
           "source": {
             "type": "git",
             "url": "https://github.com/superme-Sophie/dsh-market",
-            "commit": "5251da0f888d4334ae797c8a1d266a5fbac0e4a8",
+            "commit": "851d87ef3ee708be1c09fc4a5eb0198d0c126aa2",
             "path": "packages/composer-clock"
           },
           "engines": {
@@ -125,11 +125,11 @@
       "versions": [
         {
           "version": "1.0.0",
-          "publishTimestamp": 1796287691,
+          "publishTimestamp": 1796351301,
           "source": {
             "type": "git",
             "url": "https://github.com/superme-Sophie/dsh-market",
-            "commit": "5251da0f888d4334ae797c8a1d266a5fbac0e4a8",
+            "commit": "851d87ef3ee708be1c09fc4a5eb0198d0c126aa2",
             "path": "packages/rest-reminder"
           },
           "engines": {
@@ -178,12 +178,12 @@
       },
       "versions": [
         {
-          "version": "1.2.0",
-          "publishTimestamp": 1796287691,
+          "version": "1.3.0",
+          "publishTimestamp": 1796351301,
           "source": {
             "type": "git",
             "url": "https://github.com/superme-Sophie/dsh-market",
-            "commit": "5251da0f888d4334ae797c8a1d266a5fbac0e4a8",
+            "commit": "851d87ef3ee708be1c09fc4a5eb0198d0c126aa2",
             "path": "packages/secret-vault"
           },
           "engines": {
